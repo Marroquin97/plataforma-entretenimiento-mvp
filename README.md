@@ -1,0 +1,60 @@
+# Plataforma de entretenimiento MVP
+
+MVP mobile-first con Next.js, Tailwind CSS, Node.js/TypeScript, PostgreSQL/Prisma y contenedor Android mediante Capacitor.
+
+> **Sandbox obligatorio:** todos los saldos son créditos virtuales de prueba. No se conecta ninguna pasarela, SPEI u OXXO real; los depósitos son un webhook simulado. Los retiros son solicitudes demostrativas. No hay dinero real ni valor de canje.
+
+## Requisitos
+
+- Node.js 22+, npm 10+
+- Docker Desktop / Docker Engine
+- Para Android: Android Studio, Android SDK y JDK 17
+
+## Desarrollo local
+
+```bash
+cp .env.example .env
+docker compose up -d db
+npm install
+npx prisma generate
+npx prisma db push
+npm run dev
+```
+
+Abre http://localhost:3000. La ruta `/admin` usa el token configurado en `ADMIN_TOKEN`. Cambia el token de ejemplo antes de compartir el servicio. El endpoint `POST /api/deposit` acepta `{ "amount": 100, "method": "SPEI", "bonus": true }`; solo devuelve un comprobante de simulación. `POST /api/game` recibe `{ "game": "crash" }` o `{ "game": "mines" }` y genera la prueba SHA-256 de la ronda sandbox.
+
+## Levantar aplicación y base de datos con Docker
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Abre http://localhost:3000. PostgreSQL escucha en `localhost:5432`. Para sincronizar el esquema en la primera puesta en marcha ejecuta `npx prisma db push` desde el host con la base de datos arriba.
+
+## Generar APK Android
+
+Capacitor empaqueta la web desplegada en un WebView. Primero despliega el sitio Next.js con sus API y configura una URL HTTPS pública del servidor:
+
+1. Instala Android Studio y el SDK Android. En `.env`, agrega `CAPACITOR_SERVER_URL=https://TU-DOMINIO`.
+2. Instala dependencias: `npm install`.
+3. Crea el proyecto nativo: `npx cap add android` (solo la primera vez).
+4. Sincroniza Capacitor: `npx cap sync android`.
+5. Abre Android Studio: `npx cap open android`.
+6. En Android Studio selecciona **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+7. El APK debug se genera en `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Para compilar desde terminal, después de instalar Android SDK y configurar `ANDROID_HOME`:
+
+```bash
+npx cap add android
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. La variable `CAPACITOR_SERVER_URL` de `.env` alimenta `server.url` en `capacitor.config.ts`; establece ahí la URL HTTPS del backend Next.js antes de ejecutar `npx cap sync android`. No uses una URL localhost en el APK instalado en un teléfono.
+
+## Estado del MVP
+
+Incluye navegación mobile-first y las secciones principales, juego demo Mines y multiplicador Crash, selección visual de juegos, saldo en sesión, simulación de depósitos, invitaciones y recompensas de ejemplo, retiro simulado, acceso de administrador por token, esquema Prisma y entorno Docker. Los datos de interfaz de invitaciones, cashback, historial y VIP son fixtures de demostración; el saldo todavía no persiste por usuario y el panel no implementa operaciones de administración persistentes. No configurar depósitos/retiros de dinero real.

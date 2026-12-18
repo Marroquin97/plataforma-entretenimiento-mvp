@@ -1,0 +1,2 @@
+import { NextResponse } from 'next/server';
+export async function GET(request:Request){const expected=process.env.ADMIN_TOKEN;if(!expected)return NextResponse.json({error:'ADMIN_TOKEN no está configurado'}, {status:503});if(request.headers.get('authorization')!==`Bearer ${expected}`)return NextResponse.json({error:'No autorizado'},{status:401});return NextResponse.json({ok:true,mode:'SANDBOX',users:1,pendingWithdrawals:0});}
