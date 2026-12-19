@@ -36,7 +36,7 @@ Abre http://localhost:3000. PostgreSQL escucha en `localhost:5432`; Compose sinc
 
 Capacitor empaqueta la web desplegada en un WebView. Primero despliega el sitio Next.js con sus API y configura una URL HTTPS pública del servidor:
 
-1. Instala Android Studio y el SDK Android. En `.env`, agrega `CAPACITOR_SERVER_URL=https://TU-DOMINIO`.
+1. Instala Android Studio y el SDK Android. Define `CAPACITOR_SERVER_URL=https://TU-DOMINIO` en la terminal donde ejecutarás los comandos de Capacitor.
 2. Instala dependencias: `npm install`.
 3. Crea el proyecto nativo: `npx cap add android` (solo la primera vez).
 4. Sincroniza Capacitor: `npx cap sync android`.
@@ -53,7 +53,7 @@ cd android
 ./gradlew assembleDebug
 ```
 
-El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. La variable `CAPACITOR_SERVER_URL` de `.env` alimenta `server.url` en `capacitor.config.ts`; establece ahí la URL HTTPS del backend Next.js antes de ejecutar `npx cap sync android`. No uses una URL localhost en el APK instalado en un teléfono.
+El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. `capacitor.config.ts` lee `CAPACITOR_SERVER_URL` del entorno del proceso; define la URL HTTPS del backend Next.js antes de ejecutar `npx cap sync android`. No uses una URL localhost en el APK instalado en un teléfono.
 
 ## Estado del MVP
 
