@@ -30,7 +30,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Abre http://localhost:3000. PostgreSQL escucha en `localhost:5432`. Para sincronizar el esquema en la primera puesta en marcha ejecuta `npx prisma db push` desde el host con la base de datos arriba.
+Abre http://localhost:3000. PostgreSQL escucha en `localhost:5432`; Compose sincroniza el esquema con Prisma antes de arrancar el backend.
 
 ## Generar APK Android
 

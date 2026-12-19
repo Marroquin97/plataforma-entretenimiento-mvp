@@ -17,6 +17,17 @@ services:
     build: .
     ports: ["3000:3000"]
     env_file: .env
+    environment:
+      DATABASE_URL: postgresql://sandbox:sandbox@db:5432/entretenimiento?schema=public
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  migrate:
+    build:
+      context: .
+      target: build
+    command: ["npx", "prisma", "db", "push"]
+    environment:
+      DATABASE_URL: postgresql://sandbox:sandbox@db:5432/entretenimiento?schema=public
     depends_on:
       db: {condition: service_healthy}
 volumes:
