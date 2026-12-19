@@ -1,0 +1,3 @@
+import GameRoom from './room';
+const details:Record<string,{name:string;icon:string;kind:string}>= {crash:{name:'Crash',icon:'🚀',kind:'CRASH'},mines:{name:'Mines',icon:'💣',kind:'MINES'},plinko:{name:'Plinko',icon:'🔴',kind:'PLINKO'},dice:{name:'Dice',icon:'🎲',kind:'DICE'},limbo:{name:'Limbo',icon:'📈',kind:'LIMBO'},fortune:{name:'Fortune Slot',icon:'🎰',kind:'FORTUNE'}};
+export default async function GamePage({params}:{params:Promise<{game:string}>}){const {game}=await params;const item=details[game];if(!item)return <main className="mx-auto min-h-screen max-w-[480px] bg-[#071326] p-6 text-white">Juego no encontrado.</main>;return <GameRoom {...item}/>}

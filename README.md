@@ -21,7 +21,7 @@ npx prisma db push
 npm run dev
 ```
 
-Abre http://localhost:3000. La ruta `/admin` usa el token configurado en `ADMIN_TOKEN`. Cambia el token de ejemplo antes de compartir el servicio. El endpoint `POST /api/deposit` acepta `{ "amount": 100, "method": "SPEI", "bonus": true }`; solo devuelve un comprobante de simulación. `POST /api/game` recibe `{ "game": "crash" }` o `{ "game": "mines" }` y genera la prueba SHA-256 de la ronda sandbox.
+Abre http://localhost:3000. La ruta `/admin` usa el token configurado en `ADMIN_TOKEN`. Cambia el token de ejemplo antes de compartir el servicio. El endpoint `POST /api/deposit` acepta `{ "amount": 100, "method": "SPEI", "bonus": true }`; solo devuelve un comprobante de simulación. Los seis juegos están en `/games/crash`, `/games/mines`, `/games/plinko`, `/games/dice`, `/games/limbo` y `/games/fortune`. Las rondas guardan sus apuestas y resultados en PostgreSQL. Cambia `PF_ENCRYPTION_KEY` y `CRASH_RUNTIME_TOKEN` por valores aleatorios antes de compartir el servicio.
 
 ## Levantar aplicación y base de datos con Docker
 
@@ -57,4 +57,14 @@ El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. `capacitor.
 
 ## Estado del MVP
 
-Incluye navegación mobile-first y las secciones principales, juego demo Mines y multiplicador Crash, selección visual de juegos, depósito y retiro simulado con transacciones persistentes en PostgreSQL, invitaciones y recompensas de ejemplo, acceso de administrador por token, esquema Prisma y entorno Docker. La cuenta demo es compartida y no tiene autenticación individual; las métricas de invitaciones, cashback, historial y VIP, los códigos promocionales y los ajustes de bonos son fixtures o pantallas pendientes. La aprobación de retiro solo modifica créditos de prueba. No configurar depósitos/retiros de dinero real.
+Incluye seis juegos sandbox (Crash, Mines, Plinko, Dice, Limbo y Fortune Slot), resultados HMAC-SHA256 verificables, semilla de servidor cifrada en reposo, historial de apuestas, ledger transaccional de créditos y bloqueo optimista de saldo. Crash usa Socket.IO con rondas globales. El saldo demo es compartido y no tiene autenticación individual; no es apropiado para producción ni para dinero real. El porcentaje de cashback y el nivel VIP se muestran como métricas demo.
+
+## Verificación web y Android
+
+```bash
+npm run typecheck
+npm run build
+npx cap sync android
+```
+
+Para compilar el APK se necesita Android Studio, Android SDK y JDK 17; este repositorio configura Capacitor para conectarse a una URL HTTPS del backend Next.js mediante `CAPACITOR_SERVER_URL`.

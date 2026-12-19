@@ -19,6 +19,7 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql://sandbox:sandbox@db:5432/entretenimiento?schema=public
+      SANDBOX_MODE: "true"
     depends_on:
       migrate: {condition: service_completed_successfully}
   migrate:

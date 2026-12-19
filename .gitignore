@@ -7,3 +7,5 @@ android
 !.env.example
 coverage
 *.log
+
+*.tsbuildinfo
