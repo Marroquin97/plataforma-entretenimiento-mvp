@@ -1,0 +1,3 @@
+import { NextResponse } from 'next/server';
+import { demoUser, prisma } from '@/lib/prisma';
+export async function POST(request:Request){if(process.env.NEXT_PUBLIC_SANDBOX_MODE!=='true')return NextResponse.json({error:'Solo sandbox.'},{status:403});const {amount:raw}=await request.json();const amount=Number(raw);if(!Number.isFinite(amount)||amount<1)return NextResponse.json({error:'Monto inválido.'},{status:400});const user=await demoUser();const item=await prisma.transaction.create({data:{userId:user.id,type:'WITHDRAWAL',status:'PENDING',amount,description:'Solicitud de retiro simulado'}});return NextResponse.json({ok:true,mode:'SANDBOX',requestId:item.id,status:item.status});}
