@@ -57,7 +57,9 @@ El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. `capacitor.
 
 ## Estado del MVP
 
-Incluye seis juegos sandbox (Crash, Mines, Plinko, Dice, Limbo y Fortune Slot), resultados HMAC-SHA256 verificables, semilla de servidor cifrada en reposo, historial de apuestas, ledger transaccional de créditos y bloqueo optimista de saldo. Crash usa Socket.IO con rondas globales. El saldo demo es compartido y no tiene autenticación individual; no es apropiado para producción ni para dinero real. El porcentaje de cashback y el nivel VIP se muestran como métricas demo.
+Incluye seis juegos sandbox (Crash, Mines, Plinko, Dice, Limbo y Fortune Slot), resultados HMAC-SHA256 verificables, semilla de servidor cifrada en reposo, historial de apuestas, ledger transaccional de créditos y bloqueo optimista de saldo. Crash usa Socket.IO con rondas globales. Las cuentas se registran en `/api/auth/register`, reciben un ID único y usan sesiones HttpOnly con contraseñas `scrypt`. Los depósitos de prueba se acreditan directamente al saldo/puntos del usuario con referencia idempotente; `/api/transfer` permite transferir puntos entre usuarios registrados de forma atómica.
+
+Los pagos, SPEI, OXXO, retiros y transferencias bancarias reales no están habilitados. `SANDBOX_MODE=true` solo acredita créditos virtuales. Antes de producción hay que integrar una pasarela autorizada, verificar la firma de sus webhooks, usar `DATABASE_URL` con TLS, rotar `PF_ENCRYPTION_KEY`, `ADMIN_TOKEN` y `CRASH_RUNTIME_TOKEN`, activar HTTPS y completar los controles legales, antifraude, KYC/AML y límites de operación.
 
 ## Verificación web y Android
 
