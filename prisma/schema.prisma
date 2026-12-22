@@ -62,6 +62,7 @@ model User {
   sessions       Session[]
   sentTransfers  Transfer[]    @relation("TransferSender")
   receivedTransfers Transfer[] @relation("TransferRecipient")
+  affiliateClicks AffiliateClick[]
 }
 
 model Transaction {
@@ -101,6 +102,19 @@ model Transfer {
 
   @@index([senderId, createdAt])
   @@index([recipientId, createdAt])
+}
+
+model AffiliateClick {
+  id        String   @id @default(cuid())
+  userId    String?
+  offerId   String
+  source    String?
+  game      GameType?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([offerId, createdAt])
+  @@index([userId, createdAt])
 }
 
 model RedeemCode {

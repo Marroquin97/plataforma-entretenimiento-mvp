@@ -10,11 +10,11 @@ export async function POST(request: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'Correo inválido.' }, { status: 400 });
   if (password.length < 10) return NextResponse.json({ error: 'La contraseña debe tener al menos 10 caracteres.' }, { status: 400 });
   try {
-    const user = await prisma.user.create({ data: { email, displayName, passwordHash: await hashPassword(password), balance: 0 } });
+    const user = await prisma.user.create({ data: { email, displayName, passwordHash: await hashPassword(password), balance: 1000, transactions: { create: { type: 'BONUS', amount: 1000, description: 'Bono de bienvenida' } } } });
     await createSession(user.id);
     return NextResponse.json({ ok: true, user: publicUser(user) }, { status: 201 });
   } catch (error: any) {
     if (error?.code === 'P2002') return NextResponse.json({ error: 'Ese correo ya está registrado.' }, { status: 409 });
-    console.error('register', error); return NextResponse.json({ error: 'No se pudo crear la cuenta.' }, { status: 500 });
+    console.error('register', error); return NextResponse.json({ error: 'No se pudo crear la cuenta.' }, { status: 503 });
   }
 }

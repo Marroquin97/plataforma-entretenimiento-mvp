@@ -1,4 +1,2 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
-export async function POST(request:Request){if(process.env.SANDBOX_MODE!=='true')return NextResponse.json({error:'Configura una entidad de pagos antes de retiros reales.'},{status:503});const user=await currentUser();if(!user)return NextResponse.json({error:'Debes iniciar sesión.'},{status:401});const {amount:raw}=await request.json();const amount=Number(raw);if(!Number.isFinite(amount)||amount<1)return NextResponse.json({error:'Monto inválido.'},{status:400});const item=await prisma.transaction.create({data:{userId:user.id,type:'WITHDRAWAL',status:'PENDING',amount,description:'Solicitud de retiro sandbox'}});return NextResponse.json({ok:true,mode:'SANDBOX',requestId:item.id,status:item.status});}
+export async function POST() { return NextResponse.json({ error: 'Los retiros monetarios no forman parte de PlayZone Free-to-Play.' }, { status: 410 }); }

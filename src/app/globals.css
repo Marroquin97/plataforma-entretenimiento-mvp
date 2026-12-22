@@ -1,2 +1,8 @@
 @import "tailwindcss";
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#071326;color:#f8fafc;font-family:Arial,Helvetica,sans-serif}button,input{font:inherit}button{cursor:pointer}.phone-shell{max-width:480px;min-height:100dvh;margin:auto;background:linear-gradient(180deg,#0a1628 0%,#071326 100%);position:relative;padding-bottom:96px}.panel{background:linear-gradient(145deg,#112240,#0d1b32);border:1px solid #1e3557;border-radius:18px}.scrollbar-hide::-webkit-scrollbar{display:none}
+.wallet-hero{border:1px solid #24527d;border-radius:22px;padding:20px;background:linear-gradient(145deg,#0f2945,#07182b 58%,#073b69);box-shadow:0 14px 36px rgba(0,119,255,.14)}
+.secure-pill{display:flex;align-items:center;gap:5px;border:1px solid #159b8a;background:rgba(13,148,136,.16);border-radius:999px;padding:7px 9px;color:#a7f3d0;font-size:10px;font-weight:800;white-space:nowrap}
+.deposit-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:16px;padding:15px;background:linear-gradient(100deg,#1677ff,#2457ff);color:white;font-size:14px;font-weight:900;box-shadow:0 12px 26px rgba(37,99,235,.28)}
+.security-strip{display:flex;align-items:center;gap:10px;border:1px solid #148f80;border-radius:16px;padding:13px 14px;background:rgba(6,78,75,.36)}.security-strip b,.security-strip span{display:block}.security-strip b{font-size:12px}.security-strip span{font-size:10px;color:#a7b7c9;margin-top:2px}
+.affiliate-hero{border:1px solid #21698a;border-radius:18px;padding:15px;background:linear-gradient(135deg,#102d4b,#062b3b)}
+.affiliate-card{border:1px solid #24527d;border-radius:18px;padding:16px;background:linear-gradient(145deg,#102b47,#0a192d);box-shadow:0 10px 24px rgba(0,0,0,.16)}

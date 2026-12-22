@@ -2,13 +2,13 @@
 
 MVP mobile-first con Next.js, Tailwind CSS, Node.js/TypeScript, PostgreSQL/Prisma y contenedor Android mediante Capacitor.
 
-> **Sandbox obligatorio:** todos los saldos son créditos virtuales de prueba. No se conecta ninguna pasarela, SPEI u OXXO real; los depósitos son un webhook simulado. Los retiros son solicitudes demostrativas. No hay dinero real ni valor de canje.
+> **Free-to-Play obligatorio:** todos los saldos son fichas virtuales sin valor monetario. No se conecta ninguna pasarela ni se procesan depósitos, retiros o transferencias de dinero real.
 
 ## Requisitos
 
 - Node.js 22+, npm 10+
 - Docker Desktop / Docker Engine
-- Para Android: Android Studio, Android SDK y JDK 17
+- Para Android: Android Studio, Android SDK y JDK 21
 
 ## Desarrollo local
 
@@ -21,7 +21,7 @@ npx prisma db push
 npm run dev
 ```
 
-Abre http://localhost:3000. La ruta `/admin` usa el token configurado en `ADMIN_TOKEN`. Cambia el token de ejemplo antes de compartir el servicio. El endpoint `POST /api/deposit` acepta `{ "amount": 100, "method": "SPEI", "bonus": true }`; solo devuelve un comprobante de simulación. Los seis juegos están en `/games/crash`, `/games/mines`, `/games/plinko`, `/games/dice`, `/games/limbo` y `/games/fortune`. Las rondas guardan sus apuestas y resultados en PostgreSQL. Cambia `PF_ENCRYPTION_KEY` y `CRASH_RUNTIME_TOKEN` por valores aleatorios antes de compartir el servicio.
+Abre http://localhost:3000. La ruta `/admin` usa el token configurado en `ADMIN_TOKEN`. Cambia el token de ejemplo antes de compartir el servicio. `POST /api/faucet` entrega 500 fichas gratis cada 12 horas. Los seis juegos están en `/games/crash`, `/games/mines`, `/games/plinko`, `/games/dice`, `/games/limbo` y `/games/fortune`. Las rondas guardan sus apuestas y resultados en PostgreSQL. Cambia `PF_ENCRYPTION_KEY` y `CRASH_RUNTIME_TOKEN` por valores aleatorios antes de compartir el servicio.
 
 ## Levantar aplicación y base de datos con Docker
 
@@ -57,9 +57,20 @@ El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. `capacitor.
 
 ## Estado del MVP
 
-Incluye seis juegos sandbox (Crash, Mines, Plinko, Dice, Limbo y Fortune Slot), resultados HMAC-SHA256 verificables, semilla de servidor cifrada en reposo, historial de apuestas, ledger transaccional de créditos y bloqueo optimista de saldo. Crash usa Socket.IO con rondas globales. Las cuentas se registran en `/api/auth/register`, reciben un ID único y usan sesiones HttpOnly con contraseñas `scrypt`. Los depósitos de prueba se acreditan directamente al saldo/puntos del usuario con referencia idempotente; `/api/transfer` permite transferir puntos entre usuarios registrados de forma atómica.
+Incluye seis juegos sandbox (Crash, Mines, Plinko, Dice, Limbo y Fortune Slot), resultados HMAC-SHA256 verificables, semilla de servidor cifrada en reposo, historial de apuestas, ledger transaccional de créditos y bloqueo optimista de saldo. Crash usa Socket.IO con rondas globales. Las cuentas se registran en `/api/auth/register`, reciben un ID único y usan sesiones HttpOnly con contraseñas `scrypt`. El registro entrega 1,000 fichas y registra el bono en el ledger. La recarga entrega 500 cada 12 horas o con saldo menor a 100, con bloqueo transaccional para evitar duplicados simultáneos. Las rutas bancarias responden 410.
 
-Los pagos, SPEI, OXXO, retiros y transferencias bancarias reales no están habilitados. `SANDBOX_MODE=true` solo acredita créditos virtuales. Antes de producción hay que integrar una pasarela autorizada, verificar la firma de sus webhooks, usar `DATABASE_URL` con TLS, rotar `PF_ENCRYPTION_KEY`, `ADMIN_TOKEN` y `CRASH_RUNTIME_TOKEN`, activar HTTPS y completar los controles legales, antifraude, KYC/AML y límites de operación.
+Las ofertas se editan en `src/config/affiliates.ts`: nombre, bono, código, URL y condiciones. Los destinos de ejemplo quedan inactivos hasta reemplazarlos. `/admin` muestra clics por oferta, origen y juego; no mide registros, depósitos ni conversiones del socio.
+
+## Despliegue y configuración
+
+1. Configura PostgreSQL y `DATABASE_URL`, `ADMIN_TOKEN`, `PF_ENCRYPTION_KEY`, `CRASH_RUNTIME_TOKEN` en el alojamiento. Usa HTTPS y una conexión PostgreSQL con TLS en producción. No publiques secretos como variables NEXT_PUBLIC.
+2. Ejecuta `npm ci`, `npx prisma generate` y `npx prisma db push` sobre una base nueva (en bases existentes, revisa los cambios y crea respaldo antes de sincronizar). Compila con `npm run build` y arranca con `npm start`.
+3. El servicio necesita un proceso Node persistente para Socket.IO y Crash. Un despliegue que ejecute solamente funciones Next.js no inicia `server.mjs`. La portada compila sin base de datos; cuentas, fichas, juegos y tracking requieren PostgreSQL operativo y muestran errores controlados si está ausente.
+4. Para Android configura `CAPACITOR_SERVER_URL` con la URL HTTPS y sincroniza de nuevo. Los enlaces de afiliados usan `target="_blank"` y `rel="noopener noreferrer sponsored"`. Verifica la apertura en navegador en un dispositivo antes de distribuir el APK.
+
+Para una prueba gratuita, crea un Web Service en [Render](https://render.com/docs/free) conectado a este repositorio, con build `npm ci && npx prisma generate && npm run build` y start `npm start`. Conecta una base [Neon Free](https://neon.com/pricing) mediante DATABASE_URL y aplica el esquema antes de usar las cuentas. Render suspende servicios gratuitos inactivos y los recomienda para pruebas, no para producción. Crash mantiene actividad de base de datos y puede consumir la cuota de Neon.
+
+Los planes gratuitos tienen cuotas y pueden suspender servicios inactivos; no se garantiza disponibilidad continua ni costo cero. No hay un despliegue público ni APK actualizado verificados por esta compilación.
 
 ## Verificación web y Android
 
@@ -69,4 +80,4 @@ npm run build
 npx cap sync android
 ```
 
-Para compilar el APK se necesita Android Studio, Android SDK y JDK 17; este repositorio configura Capacitor para conectarse a una URL HTTPS del backend Next.js mediante `CAPACITOR_SERVER_URL`.
+Para compilar el APK se necesita Android Studio, Android SDK y JDK 21; este repositorio configura Capacitor para conectarse a una URL HTTPS del backend Next.js mediante `CAPACITOR_SERVER_URL`.
