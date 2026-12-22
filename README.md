@@ -4,6 +4,21 @@ MVP mobile-first con Next.js, Tailwind CSS, Node.js/TypeScript, PostgreSQL/Prism
 
 > **Free-to-Play obligatorio:** todos los saldos son fichas virtuales sin valor monetario. No se conecta ninguna pasarela ni se procesan depósitos, retiros o transferencias de dinero real.
 
+## Publicar en Render + Neon en 4 pasos
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Marroquin97/plataforma-entretenimiento-mvp)
+
+1. **Crea una base dedicada en Neon Free.** En Neon → Connect, copia la conexión PostgreSQL con TLS (`sslmode=require`). Usa preferentemente la conexión directa para aplicar el esquema. No la publiques en GitHub.
+2. **Pulsa Deploy to Render.** Conecta GitHub y pega la conexión de Neon en el campo `DATABASE_URL` del formulario del Blueprint. Confirma el servicio Free. Para cambiarla después: servicio → Environment → DATABASE_URL. Render generará los tres secretos y ejecutará instalación, Prisma y compilación automáticamente.
+3. **Comprueba y administra.** Abre `https://TU-SITIO.onrender.com/api/health`: debe mostrar `status: ok` y `database: connected`. En Render → Environment copia `ADMIN_TOKEN` y úsalo en `https://TU-SITIO.onrender.com/admin`. Allí verás usuarios y clics por oferta, origen y juego.
+4. **Activa tus ofertas aprobadas.** En `src/config/affiliates.ts`, reemplaza `PEGAR_AQUI_TU_LINK_AFILIADO_1`, `_2` y `_3` por las URLs HTTPS completas de tus socios. Confirma nombres, códigos, importes y condiciones con cada socio; ajusta `title`, `description`, `badge`, `cta` y `legalNote`. Guarda en `main` para desplegar. Los placeholders no permiten salir a enlaces inválidos.
+
+**Base de datos:** el repositorio usa `prisma db push --accept-data-loss` porque todavía no tiene migraciones. En cada despliegue sincroniza el esquema y puede eliminar datos si hay cambios incompatibles. Usa una base dedicada y respalda antes de cambiar el esquema. Conserva `PF_ENCRYPTION_KEY` entre despliegues para poder leer las rondas guardadas.
+
+**Alcance del plan gratuito:** [Render Free](https://render.com/docs/free) suspende servicios inactivos y tiene cuotas; [Neon Free](https://neon.com/pricing) también limita recursos. El endpoint de salud diagnostica disponibilidad, no garantiza servicio permanente ni evita la suspensión. Crash y las consultas de salud consumen recursos de PostgreSQL. El Blueprint selecciona Free, pero no garantiza costo cero fuera de las cuotas ni ingresos por afiliación.
+
+`SANDBOX_MODE=false` no habilita pagos: PlayZone sigue usando exclusivamente fichas virtuales. El Blueprint inicia `npm start`, incluido el servidor Socket.IO de Crash. La aprobación de socios y las URLs reales siguen siendo necesarias para monetizar.
+
 ## Requisitos
 
 - Node.js 22+, npm 10+
@@ -60,17 +75,6 @@ El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. `capacitor.
 Incluye seis juegos sandbox (Crash, Mines, Plinko, Dice, Limbo y Fortune Slot), resultados HMAC-SHA256 verificables, semilla de servidor cifrada en reposo, historial de apuestas, ledger transaccional de créditos y bloqueo optimista de saldo. Crash usa Socket.IO con rondas globales. Las cuentas se registran en `/api/auth/register`, reciben un ID único y usan sesiones HttpOnly con contraseñas `scrypt`. El registro entrega 1,000 fichas y registra el bono en el ledger. La recarga entrega 500 cada 12 horas o con saldo menor a 100, con bloqueo transaccional para evitar duplicados simultáneos. Las rutas bancarias responden 410.
 
 Las ofertas se editan en `src/config/affiliates.ts`: nombre, bono, código, URL y condiciones. Los destinos de ejemplo quedan inactivos hasta reemplazarlos. `/admin` muestra clics por oferta, origen y juego; no mide registros, depósitos ni conversiones del socio.
-
-## Despliegue y configuración
-
-1. Configura PostgreSQL y `DATABASE_URL`, `ADMIN_TOKEN`, `PF_ENCRYPTION_KEY`, `CRASH_RUNTIME_TOKEN` en el alojamiento. Usa HTTPS y una conexión PostgreSQL con TLS en producción. No publiques secretos como variables NEXT_PUBLIC.
-2. Ejecuta `npm ci`, `npx prisma generate` y `npx prisma db push` sobre una base nueva (en bases existentes, revisa los cambios y crea respaldo antes de sincronizar). Compila con `npm run build` y arranca con `npm start`.
-3. El servicio necesita un proceso Node persistente para Socket.IO y Crash. Un despliegue que ejecute solamente funciones Next.js no inicia `server.mjs`. La portada compila sin base de datos; cuentas, fichas, juegos y tracking requieren PostgreSQL operativo y muestran errores controlados si está ausente.
-4. Para Android configura `CAPACITOR_SERVER_URL` con la URL HTTPS y sincroniza de nuevo. Los enlaces de afiliados usan `target="_blank"` y `rel="noopener noreferrer sponsored"`. Verifica la apertura en navegador en un dispositivo antes de distribuir el APK.
-
-Para una prueba gratuita, crea un Web Service en [Render](https://render.com/docs/free) conectado a este repositorio, con build `npm ci && npx prisma generate && npm run build` y start `npm start`. Conecta una base [Neon Free](https://neon.com/pricing) mediante DATABASE_URL y aplica el esquema antes de usar las cuentas. Render suspende servicios gratuitos inactivos y los recomienda para pruebas, no para producción. Crash mantiene actividad de base de datos y puede consumir la cuota de Neon.
-
-Los planes gratuitos tienen cuotas y pueden suspender servicios inactivos; no se garantiza disponibilidad continua ni costo cero. No hay un despliegue público ni APK actualizado verificados por esta compilación.
 
 ## Verificación web y Android
 

@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: playzone
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --include=dev && npx prisma generate && npx prisma db push --accept-data-loss && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: PF_ENCRYPTION_KEY
+        generateValue: true
+      - key: CRASH_RUNTIME_TOKEN
+        generateValue: true
+      - key: SANDBOX_MODE
+        value: "false"
