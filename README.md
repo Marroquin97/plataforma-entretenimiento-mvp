@@ -11,7 +11,7 @@ MVP mobile-first con Next.js, Tailwind CSS, Node.js/TypeScript, PostgreSQL/Prism
 1. **Crea una base dedicada en Neon Free.** En Neon → Connect, copia la conexión PostgreSQL con TLS (`sslmode=require`). Usa preferentemente la conexión directa para aplicar el esquema. No la publiques en GitHub.
 2. **Pulsa Deploy to Render.** Conecta GitHub y pega la conexión de Neon en el campo `DATABASE_URL` del formulario del Blueprint. Confirma el servicio Free. Para cambiarla después: servicio → Environment → DATABASE_URL. Render generará los tres secretos y ejecutará instalación, Prisma y compilación automáticamente.
 3. **Comprueba y administra.** Abre `https://TU-SITIO.onrender.com/api/health`: debe mostrar `status: ok` y `database: connected`. En Render → Environment copia `ADMIN_TOKEN` y úsalo en `https://TU-SITIO.onrender.com/admin`. Allí verás usuarios y clics por oferta, origen y juego.
-4. **Activa tus ofertas aprobadas.** En `src/config/affiliates.ts`, reemplaza `PEGAR_AQUI_TU_LINK_AFILIADO_1`, `_2` y `_3` por las URLs HTTPS completas de tus socios. Confirma nombres, códigos, importes y condiciones con cada socio; ajusta `title`, `description`, `badge`, `cta` y `legalNote`. Guarda en `main` para desplegar. Los placeholders no permiten salir a enlaces inválidos.
+4. **Administra tus ofertas desde el celular.** En `/admin`, edita título, insignia, descripción, código, enlace HTTPS, botón y condiciones de cada oferta. Marca «Activar oferta en la web» y pulsa «Guardar cambios». Puedes desactivarla en el mismo formulario. No necesitas editar GitHub ni volver a desplegar. Usa las promociones y enlaces aprobados por tus socios.
 
 **Base de datos:** el repositorio usa `prisma db push --accept-data-loss` porque todavía no tiene migraciones. En cada despliegue sincroniza el esquema y puede eliminar datos si hay cambios incompatibles. Usa una base dedicada y respalda antes de cambiar el esquema. Conserva `PF_ENCRYPTION_KEY` entre despliegues para poder leer las rondas guardadas.
 
@@ -74,7 +74,7 @@ El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. `capacitor.
 
 Incluye seis juegos sandbox (Crash, Mines, Plinko, Dice, Limbo y Fortune Slot), resultados HMAC-SHA256 verificables, semilla de servidor cifrada en reposo, historial de apuestas, ledger transaccional de créditos y bloqueo optimista de saldo. Crash usa Socket.IO con rondas globales. Las cuentas se registran en `/api/auth/register`, reciben un ID único y usan sesiones HttpOnly con contraseñas `scrypt`. El registro entrega 1,000 fichas y registra el bono en el ledger. La recarga entrega 500 cada 12 horas o con saldo menor a 100, con bloqueo transaccional para evitar duplicados simultáneos. Las rutas bancarias responden 410.
 
-Las ofertas se editan en `src/config/affiliates.ts`: nombre, bono, código, URL y condiciones. Los destinos de ejemplo quedan inactivos hasta reemplazarlos. `/admin` muestra clics por oferta, origen y juego; no mide registros, depósitos ni conversiones del socio.
+Las ofertas se administran en `/admin` y se guardan en la tabla `AffiliateOffer`. `src/config/affiliates.ts` solo aporta los tres registros iniciales cuando la tabla está vacía: se crean desactivados y nunca reemplazan ediciones existentes. Los cambios llegan a nuevas visitas inmediatamente y a páginas abiertas al volver a enfocarlas o en aproximadamente 60 segundos. Si PostgreSQL no responde, se ocultan las ofertas; no se publican ejemplos como respaldo. `/admin` muestra clics por oferta, origen y juego; no mide registros, depósitos ni conversiones del socio.
 
 ## Verificación web y Android
 
@@ -85,3 +85,11 @@ npx cap sync android
 ```
 
 Para compilar el APK se necesita Android Studio, Android SDK y JDK 21; este repositorio configura Capacitor para conectarse a una URL HTTPS del backend Next.js mediante `CAPACITOR_SERVER_URL`.
+
+## Administración móvil y material de lanzamiento
+
+- El despliegue de Render aplica el nuevo modelo con el comando Prisma del Blueprint. En local, ejecuta `npx prisma generate` y `npx prisma db push`. No se ha aplicado el esquema a una base remota desde este repositorio.
+- La API pública `/api/affiliates` entrega solo ofertas activas con URLs válidas. `/api/admin/affiliates` requiere ADMIN_TOKEN para guardar. Si dos sesiones editan la misma oferta, la edición antigua recibe un conflicto y debe recargar el panel.
+- El token se conserva únicamente en sessionStorage de la pestaña. Usa «Cerrar sesión» al terminar en dispositivos compartidos.
+- [AFILIADOS_KIT.md](AFILIADOS_KIT.md): solicitudes ES/EN para cuatro programas, sin afirmar aprobación ni métricas inexistentes.
+- [MARKETING_CERO_PESOS.md](MARKETING_CERO_PESOS.md): cinco guiones de 15 segundos y notas de medición.

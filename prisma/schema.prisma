@@ -180,3 +180,17 @@ model CrashRound {
 
   @@index([status, number])
 }
+
+model AffiliateOffer {
+  id          String   @id @default(cuid())
+  slot        Int      @unique
+  title       String
+  badge       String
+  description String
+  promoCode   String
+  url         String
+  ctaText     String
+  legalNote   String   @default("")
+  isActive    Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+}

@@ -11,9 +11,9 @@ export type AffiliateOffer = {
   legalNote: string;
 };
 
-// Ejemplos pendientes de aprobación: confirma importes y condiciones con cada socio.
-// Reemplaza el placeholder por la URL HTTPS completa de afiliación, incluyendo UTM.
-// Ajusta también nombre y código: no son códigos activos de un casino.
+// Valores iniciales: se copian desactivados a PostgreSQL solo si la tabla está vacía.
+// Administra las ofertas publicadas desde /admin; editar este archivo no sobrescribe la base.
+// Ejemplos pendientes de aprobación: los importes y códigos deben confirmarse con el socio.
 export const affiliates: AffiliateOffer[] = [
   {
     id: 'casino-mx-1', name: 'Socio México 1 · por confirmar',
