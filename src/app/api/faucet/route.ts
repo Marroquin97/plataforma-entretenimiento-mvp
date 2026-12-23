@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 const COOLDOWN = 12 * 60 * 60 * 1000;
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const user = await currentUser();
     if (!user) return NextResponse.json({ error: 'Debes iniciar sesión.' }, { status: 401 });
+    if (request.headers.get('x-playzone-user') !== user.id) return NextResponse.json({ error: 'La cuenta cambió. Recarga antes de continuar.' }, { status: 409 });
     const updated = await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
       const account = await tx.user.findUniqueOrThrow({ where: { id: user.id } });

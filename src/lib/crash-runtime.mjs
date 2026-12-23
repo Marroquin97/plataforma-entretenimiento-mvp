@@ -10,9 +10,9 @@ function point(serverSeed,clientSeed,number) { const raw=createHmac('sha256',ser
 const multiplier=(start)=>Math.floor(Math.exp(.12*Math.max(0,(Date.now()-start)/1000))*100)/100;
 async function nextRound() { const previous=await prisma.crashRound.findFirst({orderBy:{number:'desc'}});const number=(previous?.number??0)+1,secret=seed(),encrypted=encrypt(secret.serverSeed),startAt=new Date(Date.now()+5000),clientSeed=`crash-global-${number}`;return prisma.crashRound.create({data:{number,status:'WAITING',serverSeedHash:secret.hash,encryptedServerSeed:encrypted,clientSeed,crashMultiplier:point(secret.serverSeed,clientSeed,number),startAt}}); }
 export function startCrashRuntime(io) {
-  let current=null; let stopped=false;
+  let current=null; let stopped=false; let timer; let inFlight;
   const tick=async()=>{if(stopped)return;try{
-    let round=await prisma.crashRound.findFirst({where:{status:{in:['WAITING','RUNNING']}},orderBy:{number:'desc'}});
+    let round=current ?? await prisma.crashRound.findFirst({where:{status:{in:['WAITING','RUNNING']}},orderBy:{number:'desc'}});
     if(!round){const previous=await prisma.crashRound.findFirst({where:{status:'CRASHED'},orderBy:{number:'desc'}});if(previous?.crashedAt&&Date.now()-previous.crashedAt.getTime()<5000)round=previous;else round=await nextRound();}
     const now=Date.now(), start=round.startAt.getTime(), crashAt=start+Math.log(Number(round.crashMultiplier))/.12*1000;
     if(round.status==='WAITING'&&now>=start){await prisma.crashRound.updateMany({where:{id:round.id,status:'WAITING'},data:{status:'RUNNING'}});round={...round,status:'RUNNING'};}
@@ -20,7 +20,7 @@ export function startCrashRuntime(io) {
     if(round.status==='RUNNING'&&now<crashAt){const value=multiplier(start);const bets=await prisma.gameBet.findMany({where:{crashRoundId:round.id,status:'ACTIVE'}});for(const bet of bets){const auto=Number(bet.state?.autoCashout);if(Number.isFinite(auto)&&auto>1&&value>=auto){try{await fetch(`http://127.0.0.1:${process.env.PORT||3000}/api/games`,{method:'POST',headers:{'content-type':'application/json','x-internal-auto-cashout':process.env.CRASH_RUNTIME_TOKEN||''},body:JSON.stringify({action:'auto-cashout',betId:bet.id,multiplier:auto})})}catch{}}}}
     const latest=round.status==='CRASHED'&&round.crashedAt&&now-round.crashedAt.getTime()>5000?await nextRound():round;
     current=latest;io.emit('crash:update',{roundNumber:latest.number,status:latest.status,serverSeedHash:latest.serverSeedHash,clientSeed:latest.clientSeed,nonce:latest.number,startAt:latest.startAt.toISOString(),multiplier:latest.status==='RUNNING'?multiplier(latest.startAt.getTime()):latest.status==='CRASHED'?Number(latest.crashMultiplier):1,crashPoint:latest.status==='CRASHED'?Number(latest.crashMultiplier):undefined,revealedServerSeed:latest.status==='CRASHED'?latest.revealedServerSeed:undefined});
-  }catch(error){console.error('crash runtime tick',error)}};
-  const timer=setInterval(tick,100);tick();
-  return async()=>{stopped=true;clearInterval(timer);await prisma.$disconnect();};
+  }catch(error){current=null;console.error('crash runtime tick',error)}finally{if(!stopped)timer=setTimeout(run,current?.status==='RUNNING'?100:500)}};
+  const run=()=>{inFlight=tick();};run();
+  return async()=>{stopped=true;clearTimeout(timer);await inFlight;await prisma.$disconnect();};
 }

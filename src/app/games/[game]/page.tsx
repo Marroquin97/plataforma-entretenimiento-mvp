@@ -1,3 +1,12 @@
+import { notFound } from 'next/navigation';
+import { getGame, gamesCatalog } from '@/config/games-catalog';
 import GameRoom from './room';
-const details:Record<string,{name:string;icon:string;kind:string}>= {crash:{name:'Crash',icon:'🚀',kind:'CRASH'},mines:{name:'Mines',icon:'💣',kind:'MINES'},plinko:{name:'Plinko',icon:'🔴',kind:'PLINKO'},dice:{name:'Dice',icon:'🎲',kind:'DICE'},limbo:{name:'Limbo',icon:'📈',kind:'LIMBO'},fortune:{name:'Fortune Slot',icon:'🎰',kind:'FORTUNE'}};
-export default async function GamePage({params}:{params:Promise<{game:string}>}){const {game}=await params;const item=details[game];if(!item)return <main className="mx-auto min-h-screen max-w-[480px] bg-[#071326] p-6 text-white">Juego no encontrado.</main>;return <GameRoom {...item}/>}
+import EmbedRoom from './embed-room';
+export function generateStaticParams() { return gamesCatalog.map(({ id }) => ({ game: id })); }
+export default async function GamePage({ params }: { params: Promise<{ game: string }> }) {
+  const { game } = await params;
+  const item = getGame(game);
+  if (!item) notFound();
+  if (item.type === 'embed') return <EmbedRoom game={item} />;
+  return <GameRoom key={item.id} name={item.name} icon={item.icon} kind={item.engine} theme={item.color} />;
+}
