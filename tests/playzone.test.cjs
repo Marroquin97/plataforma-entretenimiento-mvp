@@ -41,6 +41,7 @@ function fixture(user) {
   const route = load('src/app/api/games/route.ts', {
     'next/server': { NextResponse: { json: (data, init) => Response.json(data, init) } },
     '@/lib/auth': { currentUser: async () => user }, '@/lib/game-service': services,
+    '@/lib/token-auth': load('src/lib/token-auth.ts', { 'node:crypto': require('node:crypto') }),
   });
   return { route, calls };
 }
@@ -103,4 +104,90 @@ test('service refuses another user\'s active round before writing points', async
   }
   assert.equal(queries.length, 3);
   for (const where of queries) { assert.equal(where.userId, 'other'); assert.equal(where.id, 'owned-round'); assert.equal(where.status, 'ACTIVE'); }
+});
+
+test('internal auto-cashout fails closed for missing and incorrect secrets', async () => {
+  const old = process.env.CRASH_RUNTIME_TOKEN;
+  try {
+    const { route, calls } = fixture(null);
+    delete process.env.CRASH_RUNTIME_TOKEN;
+    assert.equal((await route.POST(request({ action: 'auto-cashout' }))).status, 401);
+    process.env.CRASH_RUNTIME_TOKEN = 'test-only-internal-secret';
+    assert.equal((await route.POST(request({ action: 'auto-cashout' }))).status, 401);
+    assert.equal((await route.POST(new Request('https://playzone.test/api/games', {
+      method: 'POST', headers: { 'x-internal-auto-cashout': 'incorrect' }, body: JSON.stringify({ action: 'auto-cashout' }),
+    }))).status, 401);
+    assert.equal(calls.length, 0);
+  } finally {
+    if (old === undefined) delete process.env.CRASH_RUNTIME_TOKEN;
+    else process.env.CRASH_RUNTIME_TOKEN = old;
+  }
+});
+
+test('admin authorization rejects missing and wrong secrets and disables caching', () => {
+  const old = process.env.ADMIN_TOKEN;
+  try {
+    const token = load('src/lib/token-auth.ts', { 'node:crypto': require('node:crypto') });
+    const { adminAccessError } = load('src/lib/admin-auth.ts', {
+      'next/server': { NextResponse: { json: (data, init) => Response.json(data, init) } }, './token-auth': token,
+    });
+    const req = authorization => new Request('https://playzone.test/api/admin', { headers: { authorization } });
+    delete process.env.ADMIN_TOKEN;
+    assert.equal(adminAccessError(req('Bearer test-token')).status, 503);
+    process.env.ADMIN_TOKEN = 'test-token';
+    const denied = adminAccessError(req('Bearer wrong-token'));
+    assert.equal(denied.status, 401);
+    assert.match(denied.headers.get('cache-control'), /no-store/);
+    assert.equal(adminAccessError(req('Bearer test-token')), null);
+  } finally {
+    if (old === undefined) delete process.env.ADMIN_TOKEN;
+    else process.env.ADMIN_TOKEN = old;
+  }
+});
+
+test('admin middleware does not cache authorization-scoped responses', () => {
+  const { middleware } = load('src/middleware.ts', { 'next/server': { NextResponse: { next: () => new Response() } } });
+  const result = middleware(new Request('https://playzone.test/api/admin/affiliates'));
+  assert.match(result.headers.get('cache-control'), /private, no-store/);
+  assert.equal(result.headers.get('vary'), 'Cookie, Authorization');
+});
+
+const { readAuthInput } = load('src/lib/auth-input.ts');
+const authRequest = (body, headers = { 'content-type': 'application/json' }) => new Request('https://playzone.test/api/auth/login', { method: 'POST', headers, body });
+test('auth accepts existing login, normalizes email, preserves password and limits display name', async () => {
+  const data = { email: '  USER@Example.test ', password: '  Correct horse battery  ', displayName: ' x'.repeat(100) };
+  const login = await readAuthInput(authRequest(JSON.stringify(data)), false);
+  assert.deepEqual(login, { ok: true, value: { email: 'user@example.test', password: data.password, displayName: null } });
+  const register = await readAuthInput(authRequest(JSON.stringify(data)), true);
+  assert.equal(register.ok, true);
+  assert.equal(register.value.displayName.length, 80);
+  assert.equal((await readAuthInput(authRequest(JSON.stringify({ email: data.email, password: 'short' })), true)).status, 400);
+  assert.equal((await readAuthInput(authRequest(JSON.stringify({ email: data.email, password: 'short' })), false)).ok, true);
+});
+
+test('auth rejects malformed JSON, null, arrays, objects and oversized credentials', async () => {
+  for (const raw of ['{', 'null', '[]', '"abc"', JSON.stringify({ email: ['a@b.test'], password: 'valid-password' }), JSON.stringify({ email: 'a@b.test', password: { value: 'valid-password' } }), JSON.stringify({ email: 'a@b.test', password: '😀'.repeat(257) }), JSON.stringify({ email: 'a'.repeat(255)+'@b.test', password: 'valid-password' })]) {
+    assert.equal((await readAuthInput(authRequest(raw), false)).status, 400);
+  }
+  assert.equal((await readAuthInput(authRequest(JSON.stringify({ email: 'a@b.test', password: 'valid-password', displayName: {} })), true)).status, 400);
+  assert.equal((await readAuthInput(authRequest('{}', { 'content-type': 'text/plain' }), true)).status, 415);
+});
+
+test('auth caps declared size and streamed bytes', async () => {
+  assert.equal((await readAuthInput(authRequest('{}', { 'content-type': 'application/json', 'content-length': '18000' }), true)).status, 413);
+  const stream = new ReadableStream({ start(controller) { const chunk = new Uint8Array(9000); chunk.fill(32); controller.enqueue(chunk); controller.enqueue(chunk); controller.close(); } });
+  const req = new Request('https://playzone.test/api/auth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: stream, duplex: 'half' });
+  assert.equal((await readAuthInput(req, true)).status, 413);
+});
+
+test('malformed auth requests never access the database', async () => {
+  for (const action of ['login', 'register']) {
+    const route = load(`src/app/api/auth/${action}/route.ts`, {
+      'next/server': { NextResponse: { json: (data, init) => Response.json(data, init) } },
+      '@/lib/auth': {}, '@/lib/auth-input': { readAuthInput },
+      '@/lib/prisma': { prisma: { user: { findUnique: () => { throw Error('Unexpected database access'); }, create: () => { throw Error('Unexpected database access'); } } } },
+    });
+    assert.equal((await route.POST(authRequest('null'))).status, 400);
+    assert.equal((await route.POST(authRequest(JSON.stringify({ email: 'a@b.test', password: 'a'.repeat(1025) })))).status, 400);
+  }
 });

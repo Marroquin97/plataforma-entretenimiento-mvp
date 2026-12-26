@@ -15,6 +15,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/server.mjs ./server.mjs
 COPY --from=build /app/src/lib/crash-runtime.mjs ./src/lib/crash-runtime.mjs
+COPY --from=build /app/src/lib/request-security.mjs ./src/lib/request-security.mjs
 COPY --from=build /app/public ./public
 COPY --from=build /app/prisma ./prisma
 EXPOSE 3000
