@@ -1,6 +1,8 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 
-const key = () => createHash('sha256').update(process.env.PF_ENCRYPTION_KEY || 'local-sandbox-key-change-before-deploy').digest();
+import { requireConfiguredSecret } from './runtime-secrets.mjs';
+
+const key = () => createHash('sha256').update(requireConfiguredSecret('PF_ENCRYPTION_KEY')).digest();
 export function newSeed() {
   const serverSeed = randomBytes(32).toString('hex');
   return { serverSeed, serverSeedHash: createHash('sha256').update(serverSeed).digest('hex') };

@@ -37,11 +37,12 @@ function fixture(user) {
   const calls = [];
   class GameError extends Error {}
   const services = { GameError };
-  for (const name of ['gameSnapshot', 'placeInstant', 'startMines', 'revealMine', 'cashoutMines', 'startCrashBet', 'cashoutCrash', 'changeClientSeed', 'fairForDemo']) services[name] = async (...args) => { calls.push({ name, args }); return { ok: true }; };
+  for (const name of ['gameSnapshot', 'placeInstant', 'startMines', 'revealMine', 'cashoutMines', 'startCrashBet', 'cashoutCrash', 'autoCashoutCrash', 'changeClientSeed', 'fairForDemo']) services[name] = async (...args) => { calls.push({ name, args }); return { ok: true }; };
   const route = load('src/app/api/games/route.ts', {
     'next/server': { NextResponse: { json: (data, init) => Response.json(data, init) } },
     '@/lib/auth': { currentUser: async () => user }, '@/lib/game-service': services,
     '@/lib/token-auth': load('src/lib/token-auth.ts', { 'node:crypto': require('node:crypto') }),
+    '@/lib/runtime-secrets.mjs': require('../src/lib/runtime-secrets.mjs'),
   });
   return { route, calls };
 }
@@ -129,7 +130,7 @@ test('admin authorization rejects missing and wrong secrets and disables caching
   try {
     const token = load('src/lib/token-auth.ts', { 'node:crypto': require('node:crypto') });
     const { adminAccessError } = load('src/lib/admin-auth.ts', {
-      'next/server': { NextResponse: { json: (data, init) => Response.json(data, init) } }, './token-auth': token,
+      'next/server': { NextResponse: { json: (data, init) => Response.json(data, init) } }, './token-auth': token, './runtime-secrets.mjs': require('../src/lib/runtime-secrets.mjs'),
     });
     const req = authorization => new Request('https://playzone.test/api/admin', { headers: { authorization } });
     delete process.env.ADMIN_TOKEN;
@@ -185,9 +186,62 @@ test('malformed auth requests never access the database', async () => {
     const route = load(`src/app/api/auth/${action}/route.ts`, {
       'next/server': { NextResponse: { json: (data, init) => Response.json(data, init) } },
       '@/lib/auth': {}, '@/lib/auth-input': { readAuthInput },
+      '@/lib/account-rate-limit.mjs': require('../src/lib/account-rate-limit.mjs'),
       '@/lib/prisma': { prisma: { user: { findUnique: () => { throw Error('Unexpected database access'); }, create: () => { throw Error('Unexpected database access'); } } } },
     });
     assert.equal((await route.POST(authRequest('null'))).status, 400);
     assert.equal((await route.POST(authRequest(JSON.stringify({ email: 'a@b.test', password: 'a'.repeat(1025) })))).status, 400);
   }
+});
+
+test('legacy encrypted seed remains readable with the same key; absent key cannot encrypt', () => {
+  const crypto = require('node:crypto');
+  const { encryptSeed, decryptSeed } = load('src/lib/provably-fair.ts', {'node:crypto':crypto,'./runtime-secrets.mjs':require('../src/lib/runtime-secrets.mjs')});
+  const old = process.env.PF_ENCRYPTION_KEY;
+  try {
+    const secret='test-legacy-key';
+    process.env.PF_ENCRYPTION_KEY=secret;
+    const seed='0123456789abcdef';
+    const iv=Buffer.alloc(12,7), key=crypto.createHash('sha256').update(secret).digest();
+    const cipher=crypto.createCipheriv('aes-256-gcm',key,iv);
+    const data=Buffer.concat([cipher.update(seed),cipher.final()]);
+    const legacy=`${iv.toString('hex')}.${cipher.getAuthTag().toString('hex')}.${data.toString('hex')}`;
+    assert.equal(decryptSeed(legacy),seed);
+    assert.equal(decryptSeed(encryptSeed(seed)),seed);
+    delete process.env.PF_ENCRYPTION_KEY;
+    assert.throws(()=>encryptSeed(seed),/PF_ENCRYPTION_KEY/);
+  } finally { if(old===undefined) delete process.env.PF_ENCRYPTION_KEY; else process.env.PF_ENCRYPTION_KEY=old; }
+});
+
+test('valid internal token allows auto-cashout and known sample token is rejected',async()=>{
+  const old=process.env.CRASH_RUNTIME_TOKEN;
+  const {route,calls}=fixture(null);
+  const req=token=>new Request('https://playzone.test/api/games',{method:'POST',headers:{'x-internal-auto-cashout':token},body:JSON.stringify({action:'auto-cashout',betId:'demo',multiplier:2})});
+  try {
+    process.env.CRASH_RUNTIME_TOKEN='test-only-valid-token';
+    assert.equal((await route.POST(req('test-only-valid-token'))).status,200);
+    assert.deepEqual(calls,[{name:'autoCashoutCrash',args:['demo',2]}]);
+    process.env.CRASH_RUNTIME_TOKEN='genera-otro-token-aleatorio';
+    assert.equal((await route.POST(req('genera-otro-token-aleatorio'))).status,401);
+    assert.equal(calls.length,1);
+  }finally{if(old===undefined)delete process.env.CRASH_RUNTIME_TOKEN;else process.env.CRASH_RUNTIME_TOKEN=old;}
+});
+
+test('login performs password work for unknown accounts and throttles before database access',async()=>{
+  let lookups=0,verifications=0,blocked=false;
+  const route=load('src/app/api/auth/login/route.ts',{
+    'next/server':{NextResponse:{json:(data,init)=>Response.json(data,init)}},
+    '@/lib/auth-input':{readAuthInput},
+    '@/lib/account-rate-limit.mjs':{checkLoginAccount:()=>({allowed:!blocked,retryAfter:30})},
+    '@/lib/prisma':{prisma:{user:{findUnique:async()=>{lookups++;return null;}}}},
+    '@/lib/auth':{verifyPassword:async(password,hash)=>{verifications++;assert.match(hash,/^[a-f0-9]{32}:[a-f0-9]{128}$/);return false;},createSession:()=>{throw Error('Unexpected session');}}
+  });
+  const req=()=>authRequest(JSON.stringify({email:'unknown@example.test',password:'any-password'}));
+  assert.equal((await route.POST(req())).status,401);
+  blocked=true;
+  const response=await route.POST(req());
+  assert.equal(response.status,429);
+  assert.equal(response.headers.get('retry-after'),'30');
+  assert.equal(lookups,1);
+  assert.equal(verifications,1);
 });
