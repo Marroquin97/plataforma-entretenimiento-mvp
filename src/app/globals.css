@@ -1,14 +1,47 @@
 @import "tailwindcss";
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#071326;color:#f8fafc;font-family:Arial,Helvetica,sans-serif}button,input{font:inherit}button{cursor:pointer}.phone-shell{max-width:480px;min-height:100dvh;margin:auto;background:linear-gradient(180deg,#0a1628 0%,#071326 100%);position:relative;padding-bottom:96px}.panel{background:linear-gradient(145deg,#112240,#0d1b32);border:1px solid #1e3557;border-radius:18px}.scrollbar-hide::-webkit-scrollbar{display:none}
-.wallet-hero{border:1px solid #24527d;border-radius:22px;padding:20px;background:linear-gradient(145deg,#0f2945,#07182b 58%,#073b69);box-shadow:0 14px 36px rgba(0,119,255,.14)}
-.secure-pill{display:flex;align-items:center;gap:5px;border:1px solid #159b8a;background:rgba(13,148,136,.16);border-radius:999px;padding:7px 9px;color:#a7f3d0;font-size:10px;font-weight:800;white-space:nowrap}
-.deposit-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:16px;padding:15px;background:linear-gradient(100deg,#1677ff,#2457ff);color:white;font-size:14px;font-weight:900;box-shadow:0 12px 26px rgba(37,99,235,.28)}
-.security-strip{display:flex;align-items:center;gap:10px;border:1px solid #148f80;border-radius:16px;padding:13px 14px;background:rgba(6,78,75,.36)}.security-strip b,.security-strip span{display:block}.security-strip b{font-size:12px}.security-strip span{font-size:10px;color:#a7b7c9;margin-top:2px}
-.affiliate-hero{border:1px solid #21698a;border-radius:18px;padding:15px;background:linear-gradient(135deg,#102d4b,#062b3b)}
-.affiliate-card{border:1px solid #24527d;border-radius:18px;padding:16px;background:linear-gradient(145deg,#102b47,#0a192d);box-shadow:0 10px 24px rgba(0,0,0,.16)}
-.game-card{content-visibility:auto;contain-intrinsic-size:auto 280px;transition:transform .18s ease,border-color .18s ease}
-.game-icon{transition:transform .18s ease}
-@media(hover:hover){.game-card:hover{transform:translateY(-3px);border-color:#38bdf8}.game-card:hover .game-icon{transform:scale(1.08)}}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #67e8f9;outline-offset:3px}
-button:disabled{cursor:not-allowed}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+:root {
+  color-scheme: dark;
+  --pz-ink: #080d19;
+  --pz-surface: #101a2b;
+  --pz-surface-2: #16243a;
+  --pz-border: #273b59;
+  --pz-primary: #4f7cff;
+  --pz-primary-dark: #3158d5;
+  --pz-accent: #65e6bd;
+  --pz-accent-soft: rgba(101, 230, 189, .14);
+  --pz-gold: #f2c66d;
+  --pz-danger: #ff7188;
+}
+
+* { box-sizing: border-box }
+html { background: var(--pz-ink) }
+body { margin: 0; background: var(--pz-ink); color: #f5f8ff; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.01em }
+button, input { font: inherit }
+button { cursor: pointer }
+.phone-shell { max-width: 480px; min-height: 100dvh; margin: auto; background: radial-gradient(circle at 85% -5%, rgba(79,124,255,.18), transparent 34%), linear-gradient(180deg, #0d1728 0%, var(--pz-ink) 72%); position: relative; padding-bottom: 96px }
+.panel { background: linear-gradient(145deg, rgba(22,36,58,.98), rgba(12,21,37,.98)); border: 1px solid var(--pz-border); border-radius: 18px; box-shadow: 0 14px 32px rgba(0,0,0,.16) }
+.wallet-hero { border: 1px solid rgba(79,124,255,.52); border-radius: 22px; padding: 20px; background: radial-gradient(circle at 86% 12%, rgba(101,230,189,.18), transparent 34%), linear-gradient(145deg, #142a49, #0d182b 62%, #102b45); box-shadow: 0 16px 40px rgba(20,74,170,.2) }
+.secure-pill { display: flex; align-items: center; gap: 5px; border: 1px solid rgba(101,230,189,.55); background: var(--pz-accent-soft); border-radius: 999px; padding: 7px 9px; color: #b6f7df; font-size: 10px; font-weight: 800; white-space: nowrap }
+.deposit-cta { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; border-radius: 16px; padding: 15px; background: linear-gradient(105deg, var(--pz-primary-dark), var(--pz-primary)); color: white; font-size: 14px; font-weight: 900; box-shadow: 0 12px 26px rgba(49,88,213,.28) }
+.security-strip { display: flex; align-items: center; gap: 10px; border: 1px solid rgba(101,230,189,.42); border-radius: 16px; padding: 13px 14px; background: var(--pz-accent-soft) }.security-strip b,.security-strip span { display: block }.security-strip b { font-size: 12px }.security-strip span { font-size: 10px; color: #afbdd0; margin-top: 2px }
+.affiliate-hero { border: 1px solid rgba(79,124,255,.42); border-radius: 18px; padding: 15px; background: linear-gradient(135deg, #142b4a, #102338) }
+.affiliate-card { border: 1px solid var(--pz-border); border-radius: 18px; padding: 16px; background: linear-gradient(145deg, #14243c, #0c1729); box-shadow: 0 10px 24px rgba(0,0,0,.16) }
+.scrollbar-hide::-webkit-scrollbar { display: none }
+
+/* Keep the existing Tailwind markup on one controlled brand palette. */
+.bg-amber-500, .bg-amber-400 { background-color: var(--pz-gold) !important; color: #17120a !important }
+.bg-blue-500, .bg-blue-600 { background-color: var(--pz-primary) !important }
+.bg-cyan-400 { background-color: var(--pz-accent) !important; color: #092019 !important }
+.bg-emerald-600, .bg-emerald-700 { background-color: #168c75 !important }
+.text-amber-300, .text-amber-400 { color: var(--pz-gold) !important }
+.text-cyan-200, .text-cyan-300, .text-cyan-400 { color: #88f0d0 !important }
+.text-emerald-300, .text-emerald-400 { color: #8df1d2 !important }
+.border-amber-400\/20 { border-color: rgba(242,198,109,.22) !important }
+.border-emerald-400\/30 { border-color: rgba(101,230,189,.3) !important }
+.game-card { content-visibility: auto; contain-intrinsic-size: auto 280px; transition: transform .18s ease, border-color .18s ease }
+.game-icon { transition: transform .18s ease }
+@media (hover:hover) { .game-card:hover { transform: translateY(-3px); border-color: var(--pz-primary) }.game-card:hover .game-icon { transform: scale(1.08) } }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--pz-accent); outline-offset: 3px }
+button:disabled { cursor: not-allowed }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important } }
