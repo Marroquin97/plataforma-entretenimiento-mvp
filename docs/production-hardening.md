@@ -56,3 +56,28 @@ La fase 2 es incremental: pasar las pruebas unitarias no equivale a validar inte
 - Commit de código `8fa37b7`: 34 pruebas automatizadas superadas, Prisma validate/generate, TypeScript, build de 41 páginas y smoke test HTTP/Socket.IO con Node.js 22.24.0. La prueba del servidor no usó una base de datos y verificó el 429 incluso con cabeceras X-Forwarded-For suministradas por el cliente. El servidor rechazó una configuración de base de datos sin clave de cifrado, antes de conectarse.
 - Neon staging: restauración marcada como completa; el snapshot de pre-hardening sigue listado. Se consultó únicamente el catálogo de staging: 10 tablas y 92 columnas coinciden con el modelo Prisma generado, sin columnas faltantes, adicionales ni diferencias de tipo o nulabilidad detectadas. No se consultaron registros de usuarios ni se escribieron datos. Esto no verifica todavía índices, restricciones, todas las reglas de negocio ni descifrado de datos reales.
 - Producción: main permaneció en su commit original y Render conservó su despliegue existente; no se aplicaron cambios de infraestructura. Los cuatro avisos restantes de npm y la prueba integral en staging siguen siendo condiciones de revisión antes del despliegue.
+
+
+## Fase 2 — validación funcional aislada (26 de diciembre de 2026)
+
+Se incorporó una suite de integración con PostgreSQL real. El script `tests/integration-local-postgres.mjs` crea **su propio clúster en un directorio temporal**, genera credenciales de prueba, escucha exclusivamente en 127.0.0.1, crea una base vacía, aplica el esquema de Prisma allí (sin `--accept-data-loss`), inicia la aplicación local, realiza las pruebas y detiene/elimina el clúster. No acepta CONNECTION_STRING/DATABASE_URL de entrada ni utiliza los datos de Neon. Si no puede detener un proceso de PostgreSQL, conserva el directorio temporal para un cierre seguro.
+
+### Correcciones verificadas
+
+- Crash: admisión únicamente durante WAITING y antes de startAt. Se bloquea la fila de la ronda antes de los bloqueos de cuenta/apuesta para serializar admisión, cobro y cierre del runtime. La respuesta de cobro ya no expone el punto de explosión antes de CRASHED. El auto-cashout exige coincidir con el objetivo que se guardó en la apuesta y que el multiplicador real lo haya alcanzado. Interfaz manual/auto ajustada para esperar una nueva ronda. Sin cambios de algoritmos de probabilidad ni esquema.
+- Fichas: entradas numéricas explícitas, aceptación correcta de centavos (incluidos 1.10 y 1.13), rechazo de coerciones, fracciones de centavo, parámetros fuera de rango y acciones desconocidas. Las solicitudes inválidas no reservan saldo.
+- Verificación con cuatro cuentas sintéticas, las seis variantes de motores nativos, recarga concurrente, sesión y logout, panel administrativo, clic de afiliado sintético y conciliación de saldos contra movimientos. Se verificó que cobros simultáneos no duplicaran premios, que la ronda perdida quedara cerrada y que no aparecieran depósitos, retiros ni transferencias monetarias.
+
+### Ejecutar
+
+Usar Node 22 y PostgreSQL instalado localmente (initdb y pg_ctl). Con `npm ci --include=dev`, generar Prisma y compilar usando la configuración de prueba descrita anteriormente, sin credenciales de producción. Después:
+
+```sh
+# Opcional, si los binarios de PostgreSQL no están en PATH:
+export PLAYZONE_TEST_PG_BIN='/ruta/a/postgresql/bin'
+npm run test:integration
+```
+
+Resultados: Node 22.24.0, PostgreSQL 17.12, 37 pruebas unitarias superadas, build y smoke test sin base superados, 9 grupos de integración funcional superados. El test usa datos ficticios y se ejecuta localmente; **no se ha lanzado el runtime contra staging restaurada ni producción**. No se rotaron claves ni se añadió una dependencia de PostgreSQL al proyecto.
+
+Pendientes antes de un despliegue: revisar los cuatro avisos transitivos ya documentados, validar Android, verificar la cadena de proxies y los secretos existentes sin exponerlos, revisar límites de abuso en jugadas y probar descifrado/restauración y rollback con autorización separada. En Render, el servicio activo aún contiene el comando de compilación peligroso; no aplicar el blueprint ni fusionar esta rama hasta resolverlo. El cambio de admisión en Crash es deliberado para proteger las rondas: el usuario debe esperar a WAITING para una nueva apuesta.

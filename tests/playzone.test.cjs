@@ -245,3 +245,27 @@ test('login performs password work for unknown accounts and throttles before dat
   assert.equal(lookups,1);
   assert.equal(verifications,1);
 });
+
+test('stakes accept legitimate hundredths and reject coercion or fractional cents',()=>{
+  const {validateStake}=load('src/lib/game-service.ts',{'@prisma/client':{},'@/lib/prisma':{},'@/lib/provably-fair':{},'@/lib/game-engine':{}});
+  for(const amount of [1,1.1,1.01,1.13,10.29,9999.99,10000])assert.equal(validateStake(amount),amount);
+  for(const amount of [true,'1',[1],{},null,undefined,NaN,Infinity,0,10001,1.001,1.005])assert.throws(()=>validateStake(amount),error=>error.status===400);
+});
+
+test('game parameters preserve valid values and reject non-finite, non-numeric or out-of-range values',()=>{
+  const {validateGameParams}=load('src/lib/game-service.ts',{'@prisma/client':{},'@/lib/prisma':{},'@/lib/provably-fair':{},'@/lib/game-engine':{}});
+  assert.deepEqual(validateGameParams('DICE',{chance:53.5,side:'under'}),{chance:53.5,side:'under'});
+  assert.deepEqual(validateGameParams('MINES',{}),{mines:3});
+  assert.deepEqual(validateGameParams('PLINKO',{rows:16,risk:'high'}),{rows:16,risk:'high'});
+  assert.deepEqual(validateGameParams('LIMBO',{target:1.01}),{target:1.01});
+  for(const [game,params] of [['DICE',{chance:NaN}],['DICE',{side:'other'}],['DICE',{chance:'50'}],['MINES',{mines:24.5}],['MINES',{mines:0}],['PLINKO',{rows:17}],['PLINKO',{risk:'other'}],['LIMBO',{target:0}],['LIMBO',{target:Infinity}],['FORTUNE',null],['FORTUNE',[]]])assert.throws(()=>validateGameParams(game,params),error=>error.status===400);
+});
+
+test('invalid game action or malformed object cannot access the game service',async()=>{
+  const {route,calls}=fixture({id:'account-A'});
+  for(const raw of ['null','[]','{',JSON.stringify({action:'unknown',game:'DICE',stake:5}),JSON.stringify({action:4})]){
+    const response=await route.POST(new Request('https://playzone.test/api/games',{method:'POST',headers:{'content-type':'application/json','x-playzone-user':'account-A'},body:raw}));
+    assert.equal(response.status,400);
+  }
+  assert.equal(calls.length,0);
+});
