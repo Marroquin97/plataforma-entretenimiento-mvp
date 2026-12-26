@@ -62,6 +62,7 @@ Usa uno de estos inicios, seguido de la descripción y adquisición de tráfico 
 ## Al recibir aprobación
 
 1. Guarda los términos, enlace de seguimiento, código y vigencia recibidos del programa.
-2. Abre `/admin`, edita una oferta y pega el enlace HTTPS completo. Ajusta todos los textos a la promoción aprobada, incluidas restricciones y condiciones.
-3. Marca «Activar oferta en la web» y pulsa «Guardar cambios». Comprueba el enlace desde la web y desde Android.
-4. Consulta altas, ingresos y pagos en el panel del programa. PlayZone solo registra clics propios y no tiene integración de conversiones con esos programas.
+2. Abre `/admin`. Usa un espacio existente o «Añadir otro socio como borrador». En «Vincular socio», escribe el nombre y pega el enlace HTTPS oficial completo (no un enlace de inicio de sesión ni credenciales). Pulsa «Preparar enlace» para rellenar una ficha neutra sin bonos ni códigos inventados. Ajusta los textos solo a las condiciones aprobadas.
+3. Pulsa «Guardar borrador»; debe seguir oculto en la web. Revisa el dominio mostrado y comprueba desde el panel del socio que el enlace y condiciones son correctos para PlayZone y México. El panel comprueba formato; no contacta al socio ni acredita aprobación.
+4. Cuando esté autorizada la publicación, marca la confirmación de autorización y pulsa «Publicar en la web». Comprueba que aparece en Bonos México y que conserva sus parámetros de afiliación. Los clics de prueba no deben inflar métricas; no sigas enlaces reales innecesariamente. Usa «Desactivar sin borrar» si se vence una oferta; conserva su historial.
+5. Consulta altas, ingresos y pagos en el panel del programa. PlayZone solo registra clics propios y no tiene integración de conversiones con esos programas.

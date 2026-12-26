@@ -150,12 +150,30 @@ try {
     await req('/api/admin',{expected:401});await req('/api/admin',{token:'wrong',expected:401});
     const admin=(await req('/api/admin',{token:adminToken})).payload;assert.equal(admin.users,4);assert.equal(admin.mode,'FREE_TO_PLAY');assert.equal(admin.offers.length,3);assert.ok(admin.offers.every(o=>!o.isActive));
     assert.equal((await req('/api/affiliates')).payload.offers.length,0);
-    const offer=admin.offers[0], body={...offer,url:'https://affiliate.example.invalid/synthetic',isActive:true,legalNote:'Synthetic fixture only'};
+    // Reserved example.com fixture is stored, never followed. No actual affiliate traffic.
+    const offer=admin.offers[0], url='https://affiliate.example.com/synthetic?ref=a%2Fb&camp=mx&ref=second#go';
+    const body={...offer,title:'Synthetic partner',badge:'Socio afiliado',description:'Synthetic fixture only',promoCode:'',url,ctaText:'Visitar sitio del socio',isActive:false,legalNote:'+18. Synthetic fixture only'};
+    await req('/api/admin/affiliates',{method:'POST',account:C,expected:401});
+    const added=(await req('/api/admin/affiliates',{method:'POST',token:adminToken,expected:201})).payload.offer;
+    assert.equal(added.slot,4);assert.equal(added.isActive,false);assert.equal(added.url,'');
     await req('/api/admin/affiliates',{method:'PATCH',body,account:C,expected:401});
-    const result=(await req('/api/admin/affiliates',{method:'PATCH',body,token:adminToken})).payload;assert.equal(result.offer.isActive,true);
-    await req('/api/admin/affiliates',{method:'PATCH',body,token:adminToken,expected:409});
-    assert.equal((await req('/api/affiliates')).payload.offers.length,1);
+    const draft=(await req('/api/admin/affiliates',{method:'PATCH',body,token:adminToken})).payload.offer;
+    assert.equal(draft.isActive,false);assert.equal(draft.url,url);
+    assert.equal((await req('/api/affiliates')).payload.offers.length,0);
+    await post('/api/track-click',{offerId:offer.id,source:'fixture'},C,400);
+    await req('/api/admin/affiliates',{method:'PATCH',body:{...draft,isActive:true},token:adminToken,expected:400});
+    await req('/api/admin/affiliates',{method:'PATCH',body:{...draft,isActive:true,publishConfirmed:true,promoCode:'PLAYZONE1000'},token:adminToken,expected:400});
+    const publish={...draft,isActive:true,publishConfirmed:true};
+    const result=(await req('/api/admin/affiliates',{method:'PATCH',body:publish,token:adminToken})).payload;assert.equal(result.offer.isActive,true);
+    await req('/api/admin/affiliates',{method:'PATCH',body:publish,token:adminToken,expected:409});
+    const publicOffers=(await req('/api/affiliates')).payload.offers;
+    assert.equal(publicOffers.length,1);assert.equal(publicOffers[0].url,url);assert.equal(publicOffers[0].id,offer.id);
     await post('/api/track-click',{offerId:offer.id,source:'fixture',game:'DICE'},C);assert.equal(await db.affiliateClick.count({where:{userId:C.id,offerId:offer.id}}),1);
+    const disabled=(await req('/api/admin/affiliates',{method:'PATCH',body:{action:'deactivate',id:offer.id,updatedAt:result.offer.updatedAt,isActive:false},token:adminToken})).payload.offer;
+    assert.equal(disabled.isActive,false);assert.equal(disabled.url,url);
+    assert.equal((await req('/api/affiliates')).payload.offers.length,0);
+    assert.equal(await db.affiliateClick.count({where:{userId:C.id,offerId:offer.id}}),1);
+    await post('/api/track-click',{offerId:offer.id,source:'fixture'},C,400);
   });
   await step('final ledger reconciliation, no orphan active bets, no real-money records',async()=>{
     for(const a of [A,B,C,D]){const {balance:total}=await ledger(a);assert.equal(await balance(a),total);assert.equal(await db.gameBet.count({where:{userId:a.id,status:'ACTIVE'}}),0);}

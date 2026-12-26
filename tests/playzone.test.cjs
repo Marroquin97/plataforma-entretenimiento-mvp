@@ -269,3 +269,30 @@ test('invalid game action or malformed object cannot access the game service',as
   }
   assert.equal(calls.length,0);
 });
+
+const affiliate = load('src/lib/affiliate-types.ts');
+test('affiliate preparation preserves the complete tracking URL and uses neutral copy', () => {
+  const url = 'https://affiliate.example.com/track?ref=synthetic%2Fid&campaign=mx&ref=second#go';
+  const fields = affiliate.prepareAffiliateLink('  Synthetic partner  ', url);
+  assert.equal(fields.title, 'Synthetic partner');
+  assert.equal(fields.url, url);
+  assert.equal(fields.promoCode, '');
+  assert.equal(affiliate.affiliateHostname(url), 'affiliate.example.com');
+  assert.equal(affiliate.affiliatePublicationIssue(fields), null);
+});
+test('affiliate URL format rejects placeholders, unsafe schemes, credentials and local destinations', () => {
+  for (const url of ['PEGAR_AQUI_TU_LINK_AFILIADO_1', 'http://example.com', 'javascript:alert(1)',
+    '//example.com', 'https://a:b@example.com', 'https://localhost/path', 'https://127.1/path',
+    'https://[::1]/path', 'https://host.local/path', 'https://example.invalid/path',
+    'https://example.com:8443/path', 'https://example.com/a b', 'https://example.com/tu-enlace-afiliado-1']) {
+    assert.equal(affiliate.validAffiliateUrl(url), false, url);
+  }
+  assert.equal(affiliate.prepareAffiliateLink('', 'https://example.com'), null);
+});
+test('unapproved examples cannot become public solely by adding an HTTPS link', () => {
+  const fields = affiliate.prepareAffiliateLink('Synthetic partner', 'https://example.com/ref');
+  for (const change of [{ title: 'Socio por confirmar' }, { promoCode: 'PLAYZONE1000' },
+    { legalNote: 'Oferta de ejemplo pendiente de aprobación' }, { legalNote: '' }]) {
+    assert.ok(affiliate.affiliatePublicationIssue({ ...fields, ...change }));
+  }
+});

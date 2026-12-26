@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { GameType } from '@prisma/client';
 import { currentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { validAffiliateUrl } from '@/lib/affiliate-types';
+import { affiliatePublicationIssue } from '@/lib/affiliate-types';
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}));
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   const game = Object.values(GameType).find(value => value === gameName);
   try {
     const offer = await prisma.affiliateOffer.findUnique({ where: { id: offerId } });
-    if (!offer?.isActive || !validAffiliateUrl(offer.url)) return NextResponse.json({ error: 'Oferta no disponible.' }, { status: 400 });
+    if (!offer?.isActive || affiliatePublicationIssue(offer) !== null) return NextResponse.json({ error: 'Oferta no disponible.' }, { status: 400 });
     const user = await currentUser();
     await prisma.affiliateClick.create({ data: { offerId, source, userId: user?.id, game } });
     return NextResponse.json({ ok: true });

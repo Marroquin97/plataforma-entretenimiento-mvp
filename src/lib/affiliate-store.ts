@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { affiliates } from '@/config/affiliates';
-import { validAffiliateUrl } from '@/lib/affiliate-types';
+import { affiliatePublicationIssue } from '@/lib/affiliate-types';
 
 // Stable IDs preserve historical click reports. Concurrent initial reads cannot duplicate slots.
 // Existing records (including disabled ones) are never overwritten by the defaults.
@@ -23,5 +23,5 @@ export async function getActiveAffiliateOffers() {
     select: { id: true, slot: true, title: true, badge: true, description: true,
       promoCode: true, url: true, ctaText: true, legalNote: true },
   });
-  return offers.filter(offer => validAffiliateUrl(offer.url));
+  return offers.filter(offer => affiliatePublicationIssue(offer) === null);
 }
